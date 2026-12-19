@@ -1,4 +1,3 @@
-import { cacheLife, cacheTag } from "next/cache";
 import { asc, desc, eq } from "drizzle-orm";
 import { getDb } from "./index";
 import {
@@ -15,9 +14,6 @@ import {
 } from "./schema";
 
 export async function getActiveServices(): Promise<ServiceRecord[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("services");
   const db = await getDb();
   return db
     .select()
@@ -32,18 +28,12 @@ export async function getAllServices(): Promise<ServiceRecord[]> {
 }
 
 export async function getServiceBySlug(slug: string): Promise<ServiceRecord | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("services");
   const db = await getDb();
   const rows = await db.select().from(services).where(eq(services.slug, slug)).limit(1);
   return rows[0] ?? null;
 }
 
 export async function getPublishedProjects(): Promise<ProjectRecord[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("projects");
   const db = await getDb();
   return db
     .select()
@@ -58,18 +48,12 @@ export async function getAllProjects(): Promise<ProjectRecord[]> {
 }
 
 export async function getProjectBySlug(slug: string): Promise<ProjectRecord | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("projects");
   const db = await getDb();
   const rows = await db.select().from(projects).where(eq(projects.slug, slug)).limit(1);
   return rows[0] ?? null;
 }
 
 export async function getPublishedCaseStudies(): Promise<CaseStudyRecord[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("case-studies");
   const db = await getDb();
   return db
     .select()
@@ -79,18 +63,12 @@ export async function getPublishedCaseStudies(): Promise<CaseStudyRecord[]> {
 }
 
 export async function getCaseStudyBySlug(slug: string): Promise<CaseStudyRecord | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("case-studies");
   const db = await getDb();
   const rows = await db.select().from(caseStudies).where(eq(caseStudies.slug, slug)).limit(1);
   return rows[0] ?? null;
 }
 
 export async function getPublishedBlogPosts(): Promise<BlogPostRecord[]> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("blogs");
   const db = await getDb();
   return db
     .select()
@@ -105,9 +83,6 @@ export async function getAllBlogPosts(): Promise<BlogPostRecord[]> {
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPostRecord | null> {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag("blogs");
   const db = await getDb();
   const rows = await db.select().from(blogPosts).where(eq(blogPosts.slug, slug)).limit(1);
   return rows[0] ?? null;
