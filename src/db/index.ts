@@ -1,17 +1,21 @@
 import fs from "node:fs";
 import path from "node:path";
+import { neon } from "@neondatabase/serverless";
+import { drizzle as drizzleNeon, type NeonHttpDatabase } from "drizzle-orm/neon-http";
 import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
-import { drizzle as drizzlePglite, type PgliteDatabase } from "drizzle-orm/pglite";
+import type { PgliteDatabase } from "drizzle-orm/pglite";
 import { Pool } from "pg";
-import { PGlite } from "@electric-sql/pglite";
 import * as schema from "./schema";
 
-export type AppDatabase = NodePgDatabase<typeof schema> | PgliteDatabase<typeof schema>;
+export type AppDatabase =
+  | NodePgDatabase<typeof schema>
+  | NeonHttpDatabase<typeof schema>
+  | PgliteDatabase<typeof schema>;
 
 const globalForDb = globalThis as unknown as {
   __meridianDb?: AppDatabase;
   __meridianPool?: Pool;
-  __meridianPglite?: PGlite;
+  __meridianPglite?: unknown;
   __meridianInitPromise?: Promise<void>;
   __meridianSeedPromise?: Promise<void>;
 };
@@ -125,13 +129,30 @@ function isRemotePostgresUrl(url?: string): url is string {
   return trimmed.startsWith("postgres://") || trimmed.startsWith("postgresql://");
 }
 
-function createDbInstance(): {
+async function createDbInstance(): Promise<{
   db: AppDatabase;
   execRaw: (sqlText: string) => Promise<void>;
-} {
+}> {
   const databaseUrl = process.env.DATABASE_URL;
 
   if (isRemotePostgresUrl(databaseUrl)) {
+    if (databaseUrl.includes("neon.tech")) {
+      const sql = neon(databaseUrl);
+      const db = drizzleNeon(sql, { schema });
+      return {
+        db,
+        execRaw: async (sqlText: string) => {
+          const statements = sqlText
+            .split(";")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          for (const stmt of statements) {
+            await sql.query(stmt);
+          }
+        },
+      };
+    }
+
     const pool =
       globalForDb.__meridianPool ??
       new Pool({
@@ -149,6 +170,11 @@ function createDbInstance(): {
     };
   }
 
+  const [{ PGlite }, { drizzle: drizzlePglite }] = await Promise.all([
+    import("@electric-sql/pglite"),
+    import("drizzle-orm/pglite"),
+  ]);
+
   const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
   const dataDir = path.resolve(
     /*turbopackIgnore: true*/ process.cwd(),
@@ -159,7 +185,8 @@ function createDbInstance(): {
   }
 
   const client =
-    globalForDb.__meridianPglite ?? (isBuildPhase ? new PGlite() : new PGlite(dataDir));
+    (globalForDb.__meridianPglite as InstanceType<typeof PGlite> | undefined) ??
+    (isBuildPhase ? new PGlite() : new PGlite(dataDir));
   globalForDb.__meridianPglite = client;
 
   const db = (globalForDb.__meridianDb as PgliteDatabase<typeof schema>) ?? drizzlePglite(client, { schema });
@@ -174,12 +201,15 @@ function createDbInstance(): {
 }
 
 export async function getDb(): Promise<AppDatabase> {
-  const { db, execRaw } = createDbInstance();
+  const { db, execRaw } = await createDbInstance();
 
   if (!globalForDb.__meridianInitPromise) {
     globalForDb.__meridianInitPromise = (async () => {
       await execRaw(SCHEMA_SQL);
-    })();
+    })().catch((err) => {
+      globalForDb.__meridianInitPromise = undefined;
+      throw err;
+    });
   }
   await globalForDb.__meridianInitPromise;
 
@@ -187,7 +217,10 @@ export async function getDb(): Promise<AppDatabase> {
     globalForDb.__meridianSeedPromise = (async () => {
       const { seedDatabaseIfEmpty } = await import("./seed");
       await seedDatabaseIfEmpty(db);
-    })();
+    })().catch((err) => {
+      globalForDb.__meridianSeedPromise = undefined;
+      throw err;
+    });
   }
   await globalForDb.__meridianSeedPromise;
 
