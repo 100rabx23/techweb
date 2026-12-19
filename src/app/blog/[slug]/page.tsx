@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, User } from "lucide-react";
-import { getBlogPostBySlug } from "@/db/queries";
+import { getBlogPostBySlug, getPublishedBlogPosts } from "@/db/queries";
+
+export async function generateStaticParams() {
+  const posts = await getPublishedBlogPosts();
+  return posts.map((b) => ({ slug: b.slug }));
+}
 
 export async function generateMetadata({
   params,

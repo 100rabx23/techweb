@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Check } from "lucide-react";
-import { EnquiryForm } from "@/components/forms/EnquiryForm";
+import { QuoteFormClient } from "@/components/forms/QuoteFormClient";
 import { siteConfig } from "@/config/site";
 import { getActiveServices } from "@/db/queries";
 
@@ -10,41 +10,13 @@ export const metadata: Metadata = {
   description: `Request a tailored software engineering, cloud, cybersecurity, or digital marketing proposal from ${siteConfig.name}.`,
 };
 
-async function QuoteFormContainer({
-  searchParams,
-}: {
-  searchParams: Promise<{ service?: string; industry?: string; subject?: string }>;
-}) {
-  const [services, resolvedSearch] = await Promise.all([
-    getActiveServices(),
-    searchParams,
-  ]);
-
+async function QuoteFormContainer() {
+  const services = await getActiveServices();
   const serviceOptions = services.map((s) => ({ slug: s.slug, title: s.title }));
-  const defaultService = resolvedSearch.service || "";
-
-  return (
-    <EnquiryForm
-      type="quote"
-      defaultServiceSlug={defaultService}
-      serviceOptions={serviceOptions}
-      heading="Project Scope & Proposal Request"
-      subheading={
-        resolvedSearch.industry
-          ? `Tailored proposal for ${resolvedSearch.industry}`
-          : resolvedSearch.subject
-          ? `Reference inquiry: ${resolvedSearch.subject}`
-          : "Provide your project parameters below for an actionable technical estimate."
-      }
-    />
-  );
+  return <QuoteFormClient serviceOptions={serviceOptions} />;
 }
 
-export default function QuotePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ service?: string; industry?: string; subject?: string }>;
-}) {
+export default function QuotePage() {
   return (
     <div>
       <section className="border-b border-white/10 bg-black py-16 text-white sm:py-20">
@@ -85,7 +57,7 @@ export default function QuotePage({
 
           <div className="border border-[#e5e5e5] bg-white p-6 sm:p-8 lg:col-span-8">
             <Suspense fallback={<div className="h-96 animate-pulse bg-[#f5f5f5]" />}>
-              <QuoteFormContainer searchParams={searchParams} />
+              <QuoteFormContainer />
             </Suspense>
           </div>
         </div>

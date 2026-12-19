@@ -8,6 +8,11 @@ import { IconResolver } from "@/components/ui/IconResolver";
 import { siteConfig } from "@/config/site";
 import { getActiveServices, getServiceBySlug } from "@/db/queries";
 
+export async function generateStaticParams() {
+  const services = await getActiveServices();
+  return services.map((s) => ({ slug: s.slug }));
+}
+
 export async function generateMetadata({
   params,
 }: {

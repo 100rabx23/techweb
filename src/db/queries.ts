@@ -1,94 +1,98 @@
-import { asc, desc, eq } from "drizzle-orm";
-import { getDb } from "./index";
 import {
-  blogPosts,
-  caseStudies,
-  enquiries,
-  projects,
-  services,
-  type BlogPostRecord,
-  type CaseStudyRecord,
-  type EnquiryRecord,
-  type ProjectRecord,
-  type ServiceRecord,
+  seedBlogPosts,
+  seedCaseStudies,
+  seedProjects,
+  seedServices,
+} from "./seed-data";
+import type {
+  BlogPostRecord,
+  CaseStudyRecord,
+  EnquiryRecord,
+  ProjectRecord,
+  ServiceRecord,
 } from "./schema";
 
+const DEFAULT_DATE = new Date("2026-01-15T00:00:00.000Z");
+
+const staticServices: ServiceRecord[] = seedServices.map((s, idx) => ({
+  id: idx + 1,
+  ...s,
+  updatedAt: DEFAULT_DATE,
+}));
+
+const staticProjects: ProjectRecord[] = seedProjects.map((p, idx) => ({
+  id: idx + 1,
+  ...p,
+  createdAt: DEFAULT_DATE,
+  updatedAt: DEFAULT_DATE,
+}));
+
+const staticCaseStudies: CaseStudyRecord[] = seedCaseStudies.map((c, idx) => ({
+  id: idx + 1,
+  ...c,
+  createdAt: DEFAULT_DATE,
+}));
+
+const staticBlogPosts: BlogPostRecord[] = seedBlogPosts.map((b, idx) => ({
+  id: idx + 1,
+  ...b,
+  publishedAt: DEFAULT_DATE,
+  createdAt: DEFAULT_DATE,
+  updatedAt: DEFAULT_DATE,
+}));
+
 export async function getActiveServices(): Promise<ServiceRecord[]> {
-  const db = await getDb();
-  return db
-    .select()
-    .from(services)
-    .where(eq(services.active, true))
-    .orderBy(asc(services.sortOrder), asc(services.id));
+  return staticServices
+    .filter((s) => s.active)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 }
 
 export async function getAllServices(): Promise<ServiceRecord[]> {
-  const db = await getDb();
-  return db.select().from(services).orderBy(asc(services.sortOrder), asc(services.id));
+  return [...staticServices].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 }
 
 export async function getServiceBySlug(slug: string): Promise<ServiceRecord | null> {
-  const db = await getDb();
-  const rows = await db.select().from(services).where(eq(services.slug, slug)).limit(1);
-  return rows[0] ?? null;
+  return staticServices.find((s) => s.slug === slug) ?? null;
 }
 
 export async function getPublishedProjects(): Promise<ProjectRecord[]> {
-  const db = await getDb();
-  return db
-    .select()
-    .from(projects)
-    .where(eq(projects.published, true))
-    .orderBy(desc(projects.featured), asc(projects.id));
+  return staticProjects
+    .filter((p) => p.published)
+    .sort((a, b) => Number(b.featured) - Number(a.featured) || a.id - b.id);
 }
 
 export async function getAllProjects(): Promise<ProjectRecord[]> {
-  const db = await getDb();
-  return db.select().from(projects).orderBy(desc(projects.createdAt), asc(projects.id));
+  return [...staticProjects];
 }
 
 export async function getProjectBySlug(slug: string): Promise<ProjectRecord | null> {
-  const db = await getDb();
-  const rows = await db.select().from(projects).where(eq(projects.slug, slug)).limit(1);
-  return rows[0] ?? null;
+  return staticProjects.find((p) => p.slug === slug) ?? null;
 }
 
 export async function getPublishedCaseStudies(): Promise<CaseStudyRecord[]> {
-  const db = await getDb();
-  return db
-    .select()
-    .from(caseStudies)
-    .where(eq(caseStudies.published, true))
-    .orderBy(asc(caseStudies.id));
+  return staticCaseStudies.filter((c) => c.published);
 }
 
 export async function getCaseStudyBySlug(slug: string): Promise<CaseStudyRecord | null> {
-  const db = await getDb();
-  const rows = await db.select().from(caseStudies).where(eq(caseStudies.slug, slug)).limit(1);
-  return rows[0] ?? null;
+  return staticCaseStudies.find((c) => c.slug === slug) ?? null;
 }
 
 export async function getPublishedBlogPosts(): Promise<BlogPostRecord[]> {
-  const db = await getDb();
-  return db
-    .select()
-    .from(blogPosts)
-    .where(eq(blogPosts.published, true))
-    .orderBy(desc(blogPosts.publishedAt), asc(blogPosts.id));
+  return staticBlogPosts
+    .filter((b) => b.published)
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id - b.id);
 }
 
 export async function getAllBlogPosts(): Promise<BlogPostRecord[]> {
-  const db = await getDb();
-  return db.select().from(blogPosts).orderBy(desc(blogPosts.publishedAt), asc(blogPosts.id));
+  return [...staticBlogPosts].sort(
+    (a, b) => b.publishedAt.getTime() - a.publishedAt.getTime() || a.id - b.id
+  );
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPostRecord | null> {
-  const db = await getDb();
-  const rows = await db.select().from(blogPosts).where(eq(blogPosts.slug, slug)).limit(1);
-  return rows[0] ?? null;
+  return staticBlogPosts.find((b) => b.slug === slug) ?? null;
 }
 
 export async function getAllEnquiries(): Promise<EnquiryRecord[]> {
-  const db = await getDb();
-  return db.select().from(enquiries).orderBy(desc(enquiries.createdAt), desc(enquiries.id));
+  return [];
 }

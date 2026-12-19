@@ -122,45 +122,71 @@ export function EnquiryForm({
         metadata.role = extraTrackOrRole;
       }
 
-      const response = await fetch("/api/enquiries", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type,
-          name,
-          email,
-          phone,
-          company,
-          serviceSlug,
-          budgetRange,
-          timeline,
-          subject:
-            subject ||
-            (extraTrackOrRole ? `${type.toUpperCase()}: ${extraTrackOrRole}` : ""),
-          message,
-          metadata,
-          website,
-          formStartedAt: startedAtRef.current,
-        }),
-      });
+      const resolvedSubject =
+        subject ||
+        (extraTrackOrRole ? `${type.toUpperCase()}: ${extraTrackOrRole}` : `New ${type} enquiry from ${name}`);
 
-      const data = await response.json();
-      if (!response.ok) {
-        setErrorMsg(data.error || "Unable to submit right now. Please check your entries.");
+      const web3FormsKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+
+      if (web3FormsKey) {
+        const response = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            access_key: web3FormsKey,
+            subject: `[SerabTech] ${resolvedSubject}`,
+            from_name: name,
+            email,
+            phone,
+            company,
+            service: serviceSlug,
+            budget: budgetRange,
+            timeline,
+            message,
+            botcheck: website,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          setErrorMsg(data.message || "Unable to submit right now. Please email us directly.");
+        } else {
+          setSuccessMsg("Your enquiry has been sent to our team. We will respond within 24 hours.");
+          setName("");
+          setEmail("");
+          setPhone("");
+          setCompany("");
+          setBudgetRange("");
+          setTimeline("");
+          setSubject("");
+          setMessage("");
+          setExtraTrackOrRole("");
+        }
       } else {
+        const details = [
+          `Type: ${type.toUpperCase()}`,
+          `Name: ${name}`,
+          `Email: ${email}`,
+          phone ? `Phone: ${phone}` : null,
+          company ? `Company: ${company}` : null,
+          serviceSlug ? `Service: ${serviceSlug}` : null,
+          budgetRange ? `Budget: ${budgetRange}` : null,
+          timeline ? `Timeline: ${timeline}` : null,
+          extraTrackOrRole ? `Selection: ${extraTrackOrRole}` : null,
+          "",
+          "Message:",
+          message,
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        const mailtoUrl = `mailto:${siteConfig.email}?subject=${encodeURIComponent(
+          resolvedSubject
+        )}&body=${encodeURIComponent(details)}`;
+        window.location.href = mailtoUrl;
         setSuccessMsg(
-          data.message ||
-            "Your submission has been saved and routed to our team."
+          `Your email app has been opened to send this enquiry to ${siteConfig.email}.`
         );
-        setName("");
-        setEmail("");
-        setPhone("");
-        setCompany("");
-        setBudgetRange("");
-        setTimeline("");
-        setSubject("");
-        setMessage("");
-        setExtraTrackOrRole("");
       }
     } catch {
       setErrorMsg("Network error while sending your enquiry. Please try again.");

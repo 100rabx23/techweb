@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
-import { getCaseStudyBySlug } from "@/db/queries";
+import { getCaseStudyBySlug, getPublishedCaseStudies } from "@/db/queries";
+
+export async function generateStaticParams() {
+  const studies = await getPublishedCaseStudies();
+  return studies.map((c) => ({ slug: c.slug }));
+}
 
 export async function generateMetadata({
   params,

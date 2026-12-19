@@ -4,7 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check } from "lucide-react";
 import { siteConfig } from "@/config/site";
-import { getProjectBySlug } from "@/db/queries";
+import { getProjectBySlug, getPublishedProjects } from "@/db/queries";
+
+export async function generateStaticParams() {
+  const projects = await getPublishedProjects();
+  return projects.map((p) => ({ slug: p.slug }));
+}
 
 export async function generateMetadata({
   params,
