@@ -18,6 +18,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
+  alternates: {
+    canonical: "./",
+  },
+  keywords: [
+    "SerabTech",
+    "serabtech.in",
+    "IT solutions company India",
+    "software development Ahmedabad",
+    "custom web application development",
+    "mobile app development",
+    "cloud infrastructure and DevOps",
+    "cybersecurity consulting",
+    "AI and automation solutions",
+    "enterprise IT consulting",
+    "IT internships and training",
+  ],
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
     shortcut: ["/icon.svg"],
