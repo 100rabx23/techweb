@@ -126,7 +126,8 @@ export function EnquiryForm({
         subject ||
         (extraTrackOrRole ? `${type.toUpperCase()}: ${extraTrackOrRole}` : `New ${type} enquiry from ${name}`);
 
-      const web3FormsKey = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+      const web3FormsKey =
+        process.env.NEXT_PUBLIC_WEB3FORMS_KEY || "06027412-ee90-45bf-bb44-dce943df1791";
 
       if (web3FormsKey) {
         const response = await fetch("https://api.web3forms.com/submit", {
