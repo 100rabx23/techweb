@@ -29,8 +29,8 @@ jobs:
       - name: Run linter
         run: npm run lint
 
-      - name: Build Next.js application
+      - name: Build Next.js for Cloudflare Workers
         env:
           NEXT_PUBLIC_SITE_URL: https://serabtech.in
           AUTH_SECRET: ci-build-placeholder-secret-min-32-characters
-        run: npm run build
+        run: npm run build:cf

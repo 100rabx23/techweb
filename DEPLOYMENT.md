@@ -61,7 +61,18 @@ DATABASE_URL="postgresql://..." npm run db:seed
 
 ### Step B: Choose Your Hosting Runtime
 
-#### Option 1: Vercel + Hostinger Domain `serabtech.in` (Recommended)
+#### Option 1: Cloudflare Workers (Free Tier) + Hostinger Domain (`serabtech.in`) + Zoho Mail
+This repository is pre-configured with `@opennextjs/cloudflare` ([`wrangler.jsonc`](./wrangler.jsonc) and [`open-next.config.ts`](./open-next.config.ts)).
+1. Provision a free PostgreSQL database (e.g., **Neon** or **Supabase**) and copy `DATABASE_URL`.
+2. In **Cloudflare Dashboard → Websites**, add `serabtech.in` (Free plan) and verify all **Zoho Mail** records (`MX` `mx.zoho.in` / `mx2.zoho.in` / `mx3.zoho.in`, `TXT` SPF/DKIM/Zoho verification) are imported and set to **DNS Only (grey cloud)**.
+3. In **Hostinger → Domains → `serabtech.in` → DNS / Nameservers**, switch nameservers to the **2 Cloudflare nameservers**.
+4. In **Cloudflare → Workers & Pages → Create → Import a repository**, select `100rabx23/techweb` (`main`):
+   - **Build command:** `npm run build:cf`
+   - **Deploy command:** `npx opennextjs-cloudflare deploy`
+   - **Environment Variables:** add `NEXT_PUBLIC_SITE_URL=https://serabtech.in`, `NEXT_PUBLIC_CONTACT_EMAIL=info@serabtech.in`, `DATABASE_URL`, `AUTH_SECRET`, `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, and Zoho Mail SMTP (`SMTP_HOST=smtp.zoho.in`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=info@serabtech.in`, `SMTP_PASS`, `SMTP_FROM=SerabTech <info@serabtech.in>`, `ENQUIRY_NOTIFY_EMAIL=info@serabtech.in`).
+5. Under the Worker's **Settings → Domains & Routes**, add `serabtech.in` and `www.serabtech.in`.
+
+#### Option 2: Vercel + Hostinger Domain `serabtech.in`
 1. Provision a managed PostgreSQL database (e.g., **Neon**, **Supabase**, or **Vercel Postgres**).
 2. Import your GitHub repository into [Vercel](https://vercel.com/new).
 3. Add the required Environment Variables in Vercel Project Settings:

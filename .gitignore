@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local embedded postgres data
 /data/
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/
