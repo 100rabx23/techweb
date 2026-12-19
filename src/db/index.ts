@@ -16,8 +16,7 @@ const globalForDb = globalThis as unknown as {
   __meridianDb?: AppDatabase;
   __meridianPool?: Pool;
   __meridianPglite?: unknown;
-  __meridianInitPromise?: Promise<void>;
-  __meridianSeedPromise?: Promise<void>;
+  __meridianInitialized?: boolean;
 };
 
 const SCHEMA_SQL = `
@@ -203,26 +202,12 @@ async function createDbInstance(): Promise<{
 export async function getDb(): Promise<AppDatabase> {
   const { db, execRaw } = await createDbInstance();
 
-  if (!globalForDb.__meridianInitPromise) {
-    globalForDb.__meridianInitPromise = (async () => {
-      await execRaw(SCHEMA_SQL);
-    })().catch((err) => {
-      globalForDb.__meridianInitPromise = undefined;
-      throw err;
-    });
+  if (!globalForDb.__meridianInitialized) {
+    await execRaw(SCHEMA_SQL);
+    const { seedDatabaseIfEmpty } = await import("./seed");
+    await seedDatabaseIfEmpty(db);
+    globalForDb.__meridianInitialized = true;
   }
-  await globalForDb.__meridianInitPromise;
-
-  if (!globalForDb.__meridianSeedPromise) {
-    globalForDb.__meridianSeedPromise = (async () => {
-      const { seedDatabaseIfEmpty } = await import("./seed");
-      await seedDatabaseIfEmpty(db);
-    })().catch((err) => {
-      globalForDb.__meridianSeedPromise = undefined;
-      throw err;
-    });
-  }
-  await globalForDb.__meridianSeedPromise;
 
   return db;
 }
